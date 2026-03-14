@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Harmonic Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #111113;
+      --surface: #1a1a1f;
+      --surface-raised: #222228;
+      --surface-glass: rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.06);
+      --border-bright: rgba(255,255,255,0.1);
+      --text: #c8c8c4;
+      --text-dim: #6a6a6e;
+      --text-bright: #e8e8e4;
+      --accent: #d4a047;
+      --accent-dim: rgba(212,160,71,0.15);
+      --accent-glow: rgba(212,160,71,0.3);
+      --phosphor: #39ff85;
+      --phosphor-dim: rgba(57,255,133,0.08);
+      --phosphor-glow: rgba(57,255,133,0.4);
+      --phosphor-live: #47d4ff;
+      --phosphor-live-glow: rgba(71,212,255,0.4);
+      --screen: #070d08;
+      --screen-grid: rgba(57,255,133,0.06);
+      --key-active: #d4a047;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --font: 'Instrument Sans', system-ui, sans-serif;
+      --mono: 'Geist Mono', 'SF Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* --- Noise texture overlay --- */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 256px 256px;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* --- App Shell --- */
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* --- Header --- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .header-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .header h1 {
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--text-bright);
+      letter-spacing: -0.02em;
+    }
+    .header .badge {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 400;
+      color: var(--accent);
+      background: var(--accent-dim);
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .control-group .ctrl-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 400;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* --- Custom Select --- */
+    .custom-select {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      padding: 6px 28px 6px 10px;
+      outline: none;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%236a6a6e' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      transition: border-color 0.2s;
+    }
+    .custom-select:hover { border-color: var(--accent); }
+    .custom-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+
+    /* --- Volume Slider (horizontal) --- */
+    .vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 72px;
+      height: 4px;
+      background: var(--surface);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    .vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--text);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .vol-slider::-webkit-slider-thumb:hover { background: var(--accent); }
+
+    /* --- Panels --- */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .panel-body {
+      padding: 16px;
+    }
+
+    /* --- Main Grid --- */
+    .main-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+    }
+
+    /* --- Fader Strip --- */
+    .fader-strip {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      padding: 4px 8px;
+    }
+    .fader {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 40px;
+    }
+    .fader .fader-value {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 300;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      min-width: 30px;
+      text-align: center;
+    }
+    .fader .fader-track {
+      position: relative;
+      width: 32px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fader .fader-track input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 4px;
+      height: 120px;
+      background: var(--surface-raised);
+      border-radius: 2px;
+      outline: none;
+      writing-mode: vertical-lr;
+      direction: rtl;
+      cursor: pointer;
+    }
+    .fader .fader-track input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 10px;
+      background: linear-gradient(180deg, #555 0%, #3a3a3e 40%, #2a2a2e 60%, #333 100%);
+      border-radius: 2px;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.5);
+      transition: box-shadow 0.15s;
+    }
+    .fader .fader-track input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.15), 0 0 12px var(--accent-glow);
+    }
+    /* Fader track marks */
+    .fader .fader-track::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 10px;
+      bottom: 10px;
+      width: 1px;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--border-bright) 0px,
+        var(--border-bright) 1px,
+        transparent 1px,
+        transparent 10px
+      );
+      pointer-events: none;
+    }
+    .fader .fader-track::after {
+      content: '';
+      position: absolute;
+      right: 4px;
+      top: 10px;
+      bottom: 10px;
+      width: 1px;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--border-bright) 0px,
+        var(--border-bright) 1px,
+        transparent 1px,
+        transparent 10px
+      );
+      pointer-events: none;
+    }
+    .fader .fader-label {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+    .fader .fader-mult {
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      font-weight: 300;
+      color: rgba(255,255,255,0.15);
+    }
+
+    .reset-btn {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid var(--border-bright);
+      border-radius: 5px;
+      padding: 5px 14px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: all 0.2s;
+    }
+    .reset-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    /* --- Viz Panel --- */
+    .viz-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .scope-container {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid rgba(57,255,133,0.08);
+    }
+    .scope-container canvas {
+      width: 100%;
+      height: 140px;
+      display: block;
+    }
+    /* CRT scanline overlay */
+    .scope-container::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0,0,0,0.06) 2px,
+        rgba(0,0,0,0.06) 4px
+      );
+      pointer-events: none;
+      border-radius: var(--radius);
+    }
+    /* Subtle vignette */
+    .scope-container::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.3) 100%);
+      pointer-events: none;
+      z-index: 1;
+      border-radius: var(--radius);
+    }
+
+    /* --- Keyboard --- */
+    .keyboard-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 12px 16px 16px;
+    }
+    .keyboard {
+      position: relative;
+      display: flex;
+      height: 100px;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
+    }
+    .white-key {
+      width: 34px;
+      height: 100px;
+      background: linear-gradient(180deg, #f2f0eb 0%, #e6e4de 60%, #d8d5cd 100%);
+      border: 1px solid #b8b5ad;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      cursor: pointer;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+      user-select: none;
+      transition: background 0.06s, transform 0.06s;
+    }
+    .white-key:hover {
+      background: linear-gradient(180deg, #faf8f3 0%, #f0eee8 60%, #e4e1d9 100%);
+    }
+    .white-key:active, .white-key.active {
+      background: linear-gradient(180deg, #e0ddd5 0%, #d4d0c6 60%, #ccc8be 100%);
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .white-key.active {
+      border-bottom-color: var(--accent);
+      box-shadow: inset 0 -3px 0 var(--accent), inset 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .white-key .key-hint {
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      font-weight: 400;
+      color: #b0ad a5;
+      color: #b0ada5;
+      pointer-events: none;
+    }
+    .white-key.active .key-hint { color: var(--accent); font-weight: 500; }
+
+    .black-key {
+      width: 22px;
+      height: 62px;
+      background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 70%, #111 100%);
+      border: 1px solid #000;
+      border-top: none;
+      border-radius: 0 0 3px 3px;
+      cursor: pointer;
+      position: absolute;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4px;
+      user-select: none;
+      transition: background 0.06s, transform 0.06s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 -1px 0 rgba(255,255,255,0.05);
+    }
+    .black-key:hover {
+      background: linear-gradient(180deg, #3a3a3a 0%, #252525 70%, #1a1a1a 100%);
+    }
+    .black-key:active, .black-key.active {
+      background: linear-gradient(180deg, #222 0%, #181818 70%, #111 100%);
+      transform: translateY(1px);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+    .black-key.active {
+      box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 0 8px var(--accent-glow);
+    }
+    .black-key .key-hint {
+      font-family: var(--mono);
+      font-size: 0.45rem;
+      font-weight: 400;
+      color: #555;
+      pointer-events: none;
+    }
+    .black-key.active .key-hint { color: var(--accent); }
+
+    /* --- Footer hint --- */
+    .footer-hint {
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      opacity: 0.5;
+      padding: 0 0 8px;
+    }
+
+    /* --- Page load animation --- */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .app > * {
+      animation: fadeUp 0.5s ease-out both;
+    }
+    .app > *:nth-child(1) { animation-delay: 0s; }
+    .app > *:nth-child(2) { animation-delay: 0.06s; }
+    .app > *:nth-child(3) { animation-delay: 0.12s; }
+    .app > *:nth-child(4) { animation-delay: 0.18s; }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <h1>Harmonic Lab</h1>
+        <span class="badge">Additive Synthesis</span>
+      </div>
+      <div class="header-controls">
+        <div class="control-group">
+          <span class="ctrl-label">Preset</span>
+          <select class="custom-select" id="preset-select">
+            <option value="sine">Sine</option>
+            <option value="square">Square-ish</option>
+            <option value="sawtooth">Sawtooth-ish</option>
+            <option value="clarinet">Clarinet-like</option>
+            <option value="bell">Bright / Bell</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <span class="ctrl-label">Vol</span>
+          <input type="range" class="vol-slider" id="master-volume" min="0" max="1" step="0.01" value="0.5">
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-grid">
+      <!-- Faders -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Harmonics</span>
+          <button class="reset-btn" id="reset-btn">Reset</button>
+        </div>
+        <div class="panel-body">
+          <div class="fader-strip" id="sliders-row"></div>
+        </div>
+      </div>
+
+      <!-- Visualizations -->
+      <div class="viz-stack">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Waveform</span>
+            <span class="panel-title" id="waveform-mode" style="color: var(--phosphor);">Theoretical</span>
+          </div>
+          <div class="scope-container">
+            <canvas id="waveform-canvas"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Spectrum</span>
+          </div>
+          <div class="scope-container">
+            <canvas id="spectrum-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Keyboard</span>
+        <span class="panel-title">C4 — B5</span>
+      </div>
+      <div class="keyboard-wrap">
+        <div class="keyboard" id="keyboard"></div>
+      </div>
+    </div>
+
+    <div class="footer-hint">Press Z–M or Q–U to play &middot; S D G H J or 2 3 5 6 7 for sharps</div>
+  </div>
+
+  <script>
+    // --- State ---
+    const harmonicAmplitudes = [1, 0, 0, 0, 0, 0, 0, 0];
+
+    // --- Audio Engine ---
+    let audioCtx = null;
+    let masterGain = null;
+    let activeNote = null;
+    let analyser = null;
+    let animFrameId = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = parseFloat(document.getElementById('master-volume').value);
+      masterGain.connect(audioCtx.destination);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      masterGain.connect(analyser);
+    }
+
+    function startWaveformAnimation() {
+      if (animFrameId) return;
+      const modeEl = document.getElementById('waveform-mode');
+      modeEl.textContent = 'Live';
+      modeEl.style.color = 'var(--phosphor-live)';
+      function draw() {
+        if (!activeNote || !analyser) {
+          drawTheoreticalWaveform();
+          modeEl.textContent = 'Theoretical';
+          modeEl.style.color = 'var(--phosphor)';
+          animFrameId = null;
+          return;
+        }
+        resizeCanvas(waveformCanvas);
+        const w = waveformCanvas.width;
+        const h = waveformCanvas.height;
+        const ctx = waveformCtx;
+
+        ctx.fillStyle = 'var(--screen)';
+        ctx.fillStyle = '#070d08';
+        ctx.fillRect(0, 0, w, h);
+        drawGrid(ctx, w, h);
+
+        const bufferLength = analyser.fftSize;
+        const dataArray = new Float32Array(bufferLength);
+        analyser.getFloatTimeDomainData(dataArray);
+
+        // Glow layer
+        ctx.strokeStyle = 'rgba(71,212,255,0.15)';
+        ctx.lineWidth = 6 * window.devicePixelRatio;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        const sliceWidth = w / bufferLength;
+        for (let i = 0; i < bufferLength; i++) {
+          const x = i * sliceWidth;
+          const y = h / 2 - dataArray[i] * (h / 2 - 10);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Sharp layer
+        ctx.strokeStyle = '#47d4ff';
+        ctx.lineWidth = 1.5 * window.devicePixelRatio;
+        ctx.beginPath();
+        for (let i = 0; i < bufferLength; i++) {
+          const x = i * sliceWidth;
+          const y = h / 2 - dataArray[i] * (h / 2 - 10);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        animFrameId = requestAnimationFrame(draw);
+      }
+      animFrameId = requestAnimationFrame(draw);
+    }
+
+    function noteOn(freq) {
+      initAudio();
+      if (activeNote) noteOff();
+      const oscillators = [];
+      const gains = [];
+      for (let i = 0; i < 8; i++) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq * (i + 1);
+        const gain = audioCtx.createGain();
+        gain.gain.value = harmonicAmplitudes[i];
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+        oscillators.push(osc);
+        gains.push(gain);
+      }
+      activeNote = { oscillators, gains, freq };
+      startWaveformAnimation();
+    }
+
+    function noteOff() {
+      if (!activeNote) return;
+      const now = audioCtx.currentTime;
+      for (const gain of activeNote.gains) {
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.03);
+      }
+      const oscs = activeNote.oscillators;
+      setTimeout(() => {
+        for (const osc of oscs) { try { osc.stop(); osc.disconnect(); } catch (e) {} }
+      }, 50);
+      activeNote = null;
+    }
+
+    function updateLiveAudio() {
+      if (!activeNote) return;
+      for (let i = 0; i < 8; i++) {
+        activeNote.gains[i].gain.value = harmonicAmplitudes[i];
+      }
+    }
+
+    document.getElementById('master-volume').addEventListener('input', (e) => {
+      if (masterGain) masterGain.gain.value = parseFloat(e.target.value);
+    });
+
+    // --- Visualizations ---
+    const waveformCanvas = document.getElementById('waveform-canvas');
+    const waveformCtx = waveformCanvas.getContext('2d');
+    const spectrumCanvas = document.getElementById('spectrum-canvas');
+    const spectrumCtx = spectrumCanvas.getContext('2d');
+
+    function resizeCanvas(canvas) {
+      const dpr = window.devicePixelRatio;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+    }
+
+    function drawGrid(ctx, w, h) {
+      ctx.strokeStyle = 'rgba(57,255,133,0.05)';
+      ctx.lineWidth = 1;
+      // Horizontal lines
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, h * i / 4);
+        ctx.lineTo(w, h * i / 4);
+        ctx.stroke();
+      }
+      // Vertical lines
+      for (let i = 1; i < 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w * i / 8, 0);
+        ctx.lineTo(w * i / 8, h);
+        ctx.stroke();
+      }
+      // Center line brighter
+      ctx.strokeStyle = 'rgba(57,255,133,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+    }
+
+    function drawTheoreticalWaveform() {
+      resizeCanvas(waveformCanvas);
+      const w = waveformCanvas.width;
+      const h = waveformCanvas.height;
+      const ctx = waveformCtx;
+
+      ctx.fillStyle = '#070d08';
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h);
+
+      const maxAmp = harmonicAmplitudes.reduce((a, b) => a + b, 0) || 1;
+
+      // Glow layer
+      ctx.strokeStyle = 'rgba(57,255,133,0.12)';
+      ctx.lineWidth = 6 * window.devicePixelRatio;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const t = (x / w) * Math.PI * 2 * 2;
+        let sample = 0;
+        for (let i = 0; i < 8; i++) sample += harmonicAmplitudes[i] * Math.sin(t * (i + 1));
+        const y = h / 2 - (sample / maxAmp) * (h / 2 - 10);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Sharp layer
+      ctx.strokeStyle = '#39ff85';
+      ctx.lineWidth = 1.5 * window.devicePixelRatio;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const t = (x / w) * Math.PI * 2 * 2;
+        let sample = 0;
+        for (let i = 0; i < 8; i++) sample += harmonicAmplitudes[i] * Math.sin(t * (i + 1));
+        const y = h / 2 - (sample / maxAmp) * (h / 2 - 10);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawSpectrum() {
+      resizeCanvas(spectrumCanvas);
+      const w = spectrumCanvas.width;
+      const h = spectrumCanvas.height;
+      const ctx = spectrumCtx;
+      const dpr = window.devicePixelRatio;
+
+      ctx.fillStyle = '#070d08';
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h);
+
+      const barCount = 8;
+      const padding = 24 * dpr;
+      const gap = 6 * dpr;
+      const totalGaps = (barCount - 1) * gap;
+      const barWidth = (w - 2 * padding - totalGaps) / barCount;
+      const maxBarHeight = h - 2 * padding;
+
+      for (let i = 0; i < barCount; i++) {
+        const x = padding + i * (barWidth + gap);
+        const barHeight = Math.max(1, harmonicAmplitudes[i] * maxBarHeight);
+        const y = h - padding - barHeight;
+
+        // Glow
+        if (harmonicAmplitudes[i] > 0) {
+          ctx.fillStyle = 'rgba(57,255,133,0.08)';
+          ctx.fillRect(x - 2*dpr, y - 2*dpr, barWidth + 4*dpr, barHeight + 4*dpr);
+        }
+
+        // Bar
+        const gradient = ctx.createLinearGradient(x, y, x, h - padding);
+        gradient.addColorStop(0, '#39ff85');
+        gradient.addColorStop(1, 'rgba(57,255,133,0.2)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(x, y, barWidth, barHeight);
+
+        // Top cap
+        if (harmonicAmplitudes[i] > 0.01) {
+          ctx.fillStyle = '#39ff85';
+          ctx.fillRect(x, y, barWidth, 2 * dpr);
+        }
+
+        // Label
+        ctx.fillStyle = 'rgba(57,255,133,0.4)';
+        ctx.font = `${10 * dpr}px 'Geist Mono', monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`${i + 1}`, x + barWidth / 2, h - 6 * dpr);
+      }
+    }
+
+    // --- Slider Generation ---
+    function createSliders() {
+      const row = document.getElementById('sliders-row');
+      for (let i = 0; i < 8; i++) {
+        const fader = document.createElement('div');
+        fader.className = 'fader';
+
+        const valueLabel = document.createElement('span');
+        valueLabel.className = 'fader-value';
+        valueLabel.textContent = harmonicAmplitudes[i].toFixed(2);
+        valueLabel.id = `slider-value-${i}`;
+
+        const track = document.createElement('div');
+        track.className = 'fader-track';
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = '1';
+        slider.step = '0.01';
+        slider.value = harmonicAmplitudes[i];
+        slider.id = `slider-${i}`;
+        slider.addEventListener('input', (e) => {
+          harmonicAmplitudes[i] = parseFloat(e.target.value);
+          valueLabel.textContent = harmonicAmplitudes[i].toFixed(2);
+          onHarmonicsChanged();
+        });
+        slider.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY > 0 ? -0.02 : 0.02;
+          const newVal = Math.max(0, Math.min(1, harmonicAmplitudes[i] + delta));
+          harmonicAmplitudes[i] = newVal;
+          slider.value = newVal;
+          valueLabel.textContent = newVal.toFixed(2);
+          onHarmonicsChanged();
+        });
+
+        track.appendChild(slider);
+
+        const label = document.createElement('span');
+        label.className = 'fader-label';
+        label.textContent = `H${i + 1}`;
+
+        const mult = document.createElement('span');
+        mult.className = 'fader-mult';
+        mult.textContent = `${i + 1}x`;
+
+        fader.appendChild(valueLabel);
+        fader.appendChild(track);
+        fader.appendChild(label);
+        fader.appendChild(mult);
+        row.appendChild(fader);
+      }
+    }
+
+    function onHarmonicsChanged() {
+      updateLiveAudio();
+      drawTheoreticalWaveform();
+      drawSpectrum();
+    }
+
+    function setSliders(amplitudes) {
+      for (let i = 0; i < 8; i++) {
+        harmonicAmplitudes[i] = amplitudes[i];
+        document.getElementById(`slider-${i}`).value = amplitudes[i];
+        document.getElementById(`slider-value-${i}`).textContent = amplitudes[i].toFixed(2);
+      }
+      onHarmonicsChanged();
+    }
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      setSliders([0, 0, 0, 0, 0, 0, 0, 0]);
+    });
+
+    // --- Keyboard ---
+    const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const NOTES = [];
+    for (let octave = 4; octave <= 5; octave++) {
+      for (let i = 0; i < 12; i++) {
+        const name = NOTE_NAMES[i] + octave;
+        const midi = (octave + 1) * 12 + i;
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        NOTES.push({ name, freq, isBlack: NOTE_NAMES[i].includes('#') });
+      }
+    }
+
+    const KEY_MAP = {};
+    const whiteNotes = NOTES.filter(n => !n.isBlack);
+    const blackNotes = NOTES.filter(n => n.isBlack);
+    const whiteKeys = ['z','x','c','v','b','n','m',',','.','/','q','w','e','r','t','y','u'];
+    whiteNotes.forEach((note, i) => { if (i < whiteKeys.length) KEY_MAP[whiteKeys[i]] = note; });
+    const blackKeys = ['s','d','','g','h','j','','2','3','','5','6','7',''];
+    let bIdx = 0;
+    blackNotes.forEach((note) => {
+      while (bIdx < blackKeys.length && blackKeys[bIdx] === '') bIdx++;
+      if (bIdx < blackKeys.length) { KEY_MAP[blackKeys[bIdx]] = note; bIdx++; }
+    });
+    const NOTE_TO_KEY = {};
+    for (const [key, note] of Object.entries(KEY_MAP)) NOTE_TO_KEY[note.name] = key;
+
+    function createKeyboard() {
+      const keyboard = document.getElementById('keyboard');
+      let whiteKeyIndex = 0;
+      NOTES.forEach((note) => {
+        const key = document.createElement('div');
+        key.className = note.isBlack ? 'black-key' : 'white-key';
+        key.dataset.noteName = note.name;
+        key.dataset.freq = note.freq;
+        const hint = document.createElement('span');
+        hint.className = 'key-hint';
+        hint.textContent = (NOTE_TO_KEY[note.name] || '').toUpperCase();
+        key.appendChild(hint);
+        if (note.isBlack) {
+          const whiteKeyWidth = 34;
+          key.style.left = (whiteKeyIndex * whiteKeyWidth - 11) + 'px';
+        } else {
+          whiteKeyIndex++;
+        }
+        key.addEventListener('mousedown', (e) => { e.preventDefault(); noteOn(note.freq); setActiveKey(note.name); });
+        key.addEventListener('mouseup', () => { noteOff(); clearActiveKey(); });
+        key.addEventListener('mouseleave', () => { if (activeNote) { noteOff(); clearActiveKey(); } });
+        keyboard.appendChild(key);
+      });
+    }
+
+    let activeKeyEl = null;
+    function setActiveKey(noteName) {
+      clearActiveKey();
+      const el = document.querySelector(`[data-note-name="${noteName}"]`);
+      if (el) { el.classList.add('active'); activeKeyEl = el; }
+    }
+    function clearActiveKey() {
+      if (activeKeyEl) { activeKeyEl.classList.remove('active'); activeKeyEl = null; }
+    }
+
+    // --- Computer Keyboard Input ---
+    let currentKeyDown = null;
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const key = e.key.toLowerCase();
+      const note = KEY_MAP[key];
+      if (note) { e.preventDefault(); currentKeyDown = key; noteOn(note.freq); setActiveKey(note.name); }
+    });
+    document.addEventListener('keyup', (e) => {
+      const key = e.key.toLowerCase();
+      if (key === currentKeyDown) { noteOff(); clearActiveKey(); currentKeyDown = null; }
+    });
+
+    // --- Presets ---
+    const PRESETS = {
+      sine:      [1, 0, 0, 0, 0, 0, 0, 0],
+      square:    [1, 0, 0.33, 0, 0.2, 0, 0.14, 0],
+      sawtooth:  [1, 0.5, 0.33, 0.25, 0.2, 0.17, 0.14, 0.12],
+      clarinet:  [1, 0.1, 0.7, 0.05, 0.4, 0.03, 0.2, 0.01],
+      bell:      [0.5, 0.8, 1, 0.9, 0.7, 0.6, 0.4, 0.3],
+    };
+    document.getElementById('preset-select').addEventListener('change', (e) => {
+      const preset = PRESETS[e.target.value];
+      if (preset) setSliders(preset);
+    });
+
+    // --- Init ---
+    createSliders();
+    createKeyboard();
+    window.addEventListener('resize', () => { drawTheoreticalWaveform(); drawSpectrum(); });
+    drawTheoreticalWaveform();
+    drawSpectrum();
+  </script>
+</body>
+</html>
