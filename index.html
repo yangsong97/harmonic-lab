@@ -483,11 +483,33 @@
         <div class="control-group">
           <span class="ctrl-label">Preset</span>
           <select class="custom-select" id="preset-select">
-            <option value="sine">Sine</option>
-            <option value="square">Square-ish</option>
-            <option value="sawtooth">Sawtooth-ish</option>
-            <option value="clarinet">Clarinet-like</option>
-            <option value="bell">Bright / Bell</option>
+            <optgroup label="Waveforms">
+              <option value="sine">Sine</option>
+              <option value="square">Square-ish</option>
+              <option value="sawtooth">Sawtooth-ish</option>
+              <option value="triangle">Triangle</option>
+            </optgroup>
+            <optgroup label="Woodwinds">
+              <option value="flute">Flute</option>
+              <option value="clarinet">Clarinet</option>
+              <option value="oboe">Oboe</option>
+              <option value="bassoon">Bassoon</option>
+            </optgroup>
+            <optgroup label="Brass">
+              <option value="trumpet">Trumpet</option>
+              <option value="french-horn">French Horn</option>
+              <option value="trombone">Trombone</option>
+            </optgroup>
+            <optgroup label="Strings">
+              <option value="violin">Violin</option>
+              <option value="cello">Cello</option>
+            </optgroup>
+            <optgroup label="Other">
+              <option value="bell">Bell</option>
+              <option value="organ">Pipe Organ</option>
+              <option value="nasal">Nasal / Muted</option>
+              <option value="hollow">Hollow</option>
+            </optgroup>
           </select>
         </div>
         <div class="control-group">
@@ -949,11 +971,28 @@
 
     // --- Presets ---
     const PRESETS = {
-      sine:      [1, 0, 0, 0, 0, 0, 0, 0],
-      square:    [1, 0, 0.33, 0, 0.2, 0, 0.14, 0],
-      sawtooth:  [1, 0.5, 0.33, 0.25, 0.2, 0.17, 0.14, 0.12],
-      clarinet:  [1, 0.1, 0.7, 0.05, 0.4, 0.03, 0.2, 0.01],
-      bell:      [0.5, 0.8, 1, 0.9, 0.7, 0.6, 0.4, 0.3],
+      // Waveforms
+      sine:          [1, 0, 0, 0, 0, 0, 0, 0],
+      square:        [1, 0, 0.33, 0, 0.2, 0, 0.14, 0],
+      sawtooth:      [1, 0.5, 0.33, 0.25, 0.2, 0.17, 0.14, 0.12],
+      triangle:      [1, 0, 0.11, 0, 0.04, 0, 0.02, 0],
+      // Woodwinds
+      flute:         [1, 0.3, 0.1, 0.03, 0.01, 0, 0, 0],
+      clarinet:      [1, 0.05, 0.7, 0.02, 0.35, 0.01, 0.15, 0.005],
+      oboe:          [1, 0.6, 0.8, 0.5, 0.35, 0.25, 0.15, 0.1],
+      bassoon:       [0.8, 1, 0.6, 0.45, 0.3, 0.2, 0.15, 0.1],
+      // Brass
+      trumpet:       [0.7, 0.5, 0.4, 1, 0.9, 0.8, 0.5, 0.3],
+      'french-horn': [1, 0.7, 0.2, 0.5, 0.1, 0.3, 0.05, 0.1],
+      trombone:      [1, 0.8, 0.5, 0.3, 0.5, 0.2, 0.15, 0.1],
+      // Strings
+      violin:        [1, 0.6, 0.35, 0.25, 0.15, 0.1, 0.08, 0.05],
+      cello:         [1, 0.8, 0.55, 0.4, 0.3, 0.2, 0.12, 0.08],
+      // Other
+      bell:          [0.5, 0.8, 1, 0.9, 0.7, 0.6, 0.4, 0.3],
+      organ:         [1, 0.5, 0, 0.25, 0, 0.12, 0, 0.06],
+      nasal:         [0.4, 1, 0.3, 0.7, 0.2, 0.5, 0.15, 0.35],
+      hollow:        [1, 0, 0.5, 0, 0.25, 0, 0.12, 0],
     };
     document.getElementById('preset-select').addEventListener('change', (e) => {
       const preset = PRESETS[e.target.value];
